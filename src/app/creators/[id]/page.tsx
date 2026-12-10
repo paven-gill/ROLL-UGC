@@ -13,6 +13,8 @@ import { applyCycleViewCap } from "@/lib/constants";
 
 interface CreatorDetail extends Creator {
   metrics: MonthlyMetrics[];
+  payout_model?: "cycle" | "per_post";
+  fee_per_post?: number;
 }
 
 interface ActiveCycle {
@@ -546,6 +548,13 @@ export default function CreatorPage({ params }: { params: { id: string } }) {
                   type="number"
                 />
               </div>
+            ) : creator.payout_model === "per_post" ? (
+              <>
+                <InfoRow label="Payout model" value="Per post (flat fee)" />
+                <InfoRow label="Fee per post" value={`$${(creator.fee_per_post ?? 0).toFixed(2)} / post`} />
+                <InfoRow label="Posts tracked" value={String(posts.length)} />
+                <InfoRow label="Earned so far" value={`$${((creator.fee_per_post ?? 0) * posts.length).toFixed(2)}`} />
+              </>
             ) : (
               <>
                 <InfoRow label="Base Fee"  value={`$${creator.base_fee.toFixed(2)} / month`} />

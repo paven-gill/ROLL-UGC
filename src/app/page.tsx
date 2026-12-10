@@ -33,6 +33,9 @@ interface CreatorRow extends Creator {
   current_cycle_capped_views: number;
   monthly_view_cap: number | null;
   tracked_post_count: number;
+  payout_model?: "cycle" | "per_post";
+  fee_per_post?: number;
+  per_post_earned?: number;
 }
 
 interface RangeSummary {
@@ -119,6 +122,13 @@ function fmtDate(dateStr: string | null): string {
 
 function getAllTimeSummary(creator: CreatorRow) {
   const allPosts = creator.tracked_post_count ?? 0;
+
+  // Per-post model (UGC Club): payout is a flat brand fee × tracked posts — no cycles,
+  // no view bonus. Views are still shown as "results", just not paid on.
+  if (creator.payout_model === "per_post") {
+    const allViews = (creator.completed_views_total ?? 0) + (creator.current_cycle_views ?? 0);
+    return { allViews, allPosts, totalPayout: creator.per_post_earned ?? 0 };
+  }
 
   // All-time views = views earned in completed cycles + views earned in current cycle
   // (TRUE, uncapped — display only).
@@ -1243,10 +1253,16 @@ function CreatorsTab({
 
                     {/* Deal */}
                     <td className="px-4 py-4">
-                      <div className="text-gray-300 text-xs font-medium">${creator.base_fee}/mo</div>
-                      <div className="text-gray-600 text-xs mt-0.5">
-                        ${creator.rate_per_thousand_views}/1K
-                      </div>
+                      {creator.payout_model === "per_post" ? (
+                        <div className="text-gray-300 text-xs font-medium">${creator.fee_per_post}/post</div>
+                      ) : (
+                        <>
+                          <div className="text-gray-300 text-xs font-medium">${creator.base_fee}/mo</div>
+                          <div className="text-gray-600 text-xs mt-0.5">
+                            ${creator.rate_per_thousand_views}/1K
+                          </div>
+                        </>
+                      )}
                     </td>
 
                     {/* All-time posts */}

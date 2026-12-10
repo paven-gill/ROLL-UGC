@@ -7,6 +7,7 @@ import {
   isAuthError,
 } from "@/lib/auth";
 import { loadCampaignViewCaps } from "@/lib/campaign-caps";
+import { loadCampaignPayouts } from "@/lib/campaign-payout";
 
 export async function GET(req: Request) {
   try {
@@ -37,6 +38,10 @@ export async function GET(req: Request) {
   // Per-campaign payout view cap (null = uncapped) so the client can clamp the
   // current-cycle bonus in lifetime totals the same way the payout paths do.
   const viewCaps = await loadCampaignViewCaps(db);
+
+  // Per-campaign payout model. For per-post campaigns (UGC Club) the payout isn't
+  // cycle/view based — it's a flat brand fee × the creator's tracked post count.
+  const payoutModels = await loadCampaignPayouts(db);
 
   const metricsByCreator = new Map<string, typeof metrics>();
   for (const m of metrics ?? []) {
@@ -94,6 +99,8 @@ export async function GET(req: Request) {
     const latestTotal = latestTotalByCreator.get(c.id) ?? 0;
     const cappedBaseline = cappedBaselineByCreator.get(c.id) ?? 0;
     const latestCappedTotal = latestCappedTotalByCreator.get(c.id) ?? 0;
+    const postCount = postCountByCreator.get(c.id) ?? 0;
+    const payout = payoutModels.get(c.campaign_id) ?? { model: "cycle" as const, feePerPost: 0 };
     return {
       ...c,
       metrics: metricsByCreator.get(c.id) ?? [],
@@ -103,7 +110,14 @@ export async function GET(req: Request) {
       current_cycle_views: Math.max(0, latestTotal - baseline),
       current_cycle_capped_views: Math.max(0, latestCappedTotal - cappedBaseline),
       monthly_view_cap: viewCaps.get(c.campaign_id) ?? null,
-      tracked_post_count: postCountByCreator.get(c.id) ?? 0,
+      tracked_post_count: postCount,
+      // Per-post model (UGC Club): flat brand fee × tracked posts. 'cycle' creators
+      // get payout_model:"cycle" and fee_per_post:0, so existing UI is unchanged.
+      payout_model: payout.model,
+      fee_per_post: payout.feePerPost,
+      per_post_earned: payout.model === "per_post"
+        ? parseFloat((postCount * payout.feePerPost).toFixed(2))
+        : 0,
     };
   });
   return NextResponse.json(result);
