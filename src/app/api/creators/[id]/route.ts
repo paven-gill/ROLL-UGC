@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase";
 import { requireAuth, assertCreatorInScope, isAuthError } from "@/lib/auth";
-import { getCampaignPayout } from "@/lib/campaign-payout";
+import { getCampaignPayoutModel } from "@/lib/campaign-payout";
 
 export async function GET(
   req: Request,
@@ -29,13 +29,12 @@ export async function GET(
 
   // Campaign payout model, so the detail page can show the per-post view (UGC Club)
   // instead of cycle panels. Defensive: falls back to the cycle model.
-  const payout = await getCampaignPayout(db, creator.campaign_id);
+  const payoutModel = await getCampaignPayoutModel(db, creator.campaign_id);
 
   return NextResponse.json({
     ...creator,
     metrics: metrics || [],
-    payout_model: payout.model,
-    fee_per_post: payout.feePerPost,
+    payout_model: payoutModel,
   });
   } catch (e) {
     if (isAuthError(e)) return e.response;

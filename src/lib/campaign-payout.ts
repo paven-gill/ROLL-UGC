@@ -1,61 +1,51 @@
 import { createServerClient } from "@/lib/supabase";
 
-// Per-campaign payout model (campaigns.payout_model + campaigns.fee_per_post).
+// Per-campaign payout model (campaigns.payout_model).
 //
 //   'cycle'    → 30-day cycles, monthly base_fee + view bonus (Roll).
-//   'per_post' → flat fee per post, no cycles, no view bonus (UGC Club).
+//   'per_post' → flat fee per post, no cycles, no view bonus (UGC Club). The fee is
+//                per creator, stored in creators.base_fee (repurposed as "$ per post"
+//                for per-post creators) — payout = tracked posts × base_fee.
 //
-// Loading is DEFENSIVE, mirroring campaign-caps.ts: the columns are added by a
-// migration (006_per_post_payout.sql) that must be run in the DB separately. If
-// they don't exist yet (or any query fails) we fall back to the CYCLE model, which
-// is exactly today's behaviour — so the app is safe to deploy before the migration
-// lands, and simply starts honouring per-post campaigns once the columns are present.
+// Loading is DEFENSIVE, mirroring campaign-caps.ts: the payout_model column is added
+// by a migration (006_per_post_payout.sql) that must be run in the DB separately. If
+// it doesn't exist yet (or any query fails) we fall back to the CYCLE model, which is
+// exactly today's behaviour — so the app is safe to deploy before the migration lands.
 
 export type PayoutModel = "cycle" | "per_post";
 
-export interface CampaignPayout {
-  model: PayoutModel;
-  feePerPost: number;
+function normalize(v: unknown): PayoutModel {
+  return v === "per_post" ? "per_post" : "cycle";
 }
 
-const DEFAULT: CampaignPayout = { model: "cycle", feePerPost: 0 };
-
-function normalize(row: { payout_model?: unknown; fee_per_post?: unknown } | null | undefined): CampaignPayout {
-  if (!row) return DEFAULT;
-  return {
-    model: row.payout_model === "per_post" ? "per_post" : "cycle",
-    feePerPost: Number(row.fee_per_post) || 0,
-  };
-}
-
-// Payout config for a single campaign. Returns the cycle model if unknown/unavailable.
-export async function getCampaignPayout(
+// Payout model for a single campaign. Returns 'cycle' if unknown/unavailable.
+export async function getCampaignPayoutModel(
   db: ReturnType<typeof createServerClient>,
   campaignId: string | null | undefined
-): Promise<CampaignPayout> {
-  if (!campaignId) return DEFAULT;
+): Promise<PayoutModel> {
+  if (!campaignId) return "cycle";
   try {
     const { data, error } = await db
       .from("campaigns")
-      .select("payout_model, fee_per_post")
+      .select("payout_model")
       .eq("id", campaignId)
       .single();
-    if (error) return DEFAULT;
-    return normalize(data);
+    if (error) return "cycle";
+    return normalize(data?.payout_model);
   } catch {
-    return DEFAULT;
+    return "cycle";
   }
 }
 
-// Payout config for every campaign, keyed by id. Missing columns → all cycle.
-export async function loadCampaignPayouts(
+// Payout model for every campaign, keyed by id. Missing column → all 'cycle'.
+export async function loadCampaignPayoutModels(
   db: ReturnType<typeof createServerClient>
-): Promise<Map<string, CampaignPayout>> {
-  const out = new Map<string, CampaignPayout>();
+): Promise<Map<string, PayoutModel>> {
+  const out = new Map<string, PayoutModel>();
   try {
-    const { data, error } = await db.from("campaigns").select("id, payout_model, fee_per_post");
+    const { data, error } = await db.from("campaigns").select("id, payout_model");
     if (error) return out;
-    for (const c of data ?? []) out.set(c.id as string, normalize(c));
+    for (const c of data ?? []) out.set(c.id as string, normalize(c.payout_model));
   } catch {
     // swallow — callers treat a missing entry as the cycle default
   }

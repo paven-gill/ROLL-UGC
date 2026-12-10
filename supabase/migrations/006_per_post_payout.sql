@@ -5,22 +5,21 @@
 --                               + view bonus (rate × capped views). Roll.
 --   payout_model = 'per_post' → flat fee per post, NO cycles, NO view bonus.
 --                               Posts and views are still tracked (to see results);
---                               payout = (tracked posts) × fee_per_post. UGC Club.
+--                               payout = (tracked posts) × fee-per-post. UGC Club.
 --
--- fee_per_post is a BRAND-WIDE flat amount (same for every creator in the campaign),
--- used only when payout_model = 'per_post'.
+-- The per-post FEE is per creator and reuses the existing creators.base_fee column
+-- (for a per-post creator, base_fee means "$ per post"). No new fee column needed.
 --
--- The app reads these through a DEFENSIVE loader (src/lib/campaign-payout.ts) that
--- falls back to 'cycle' if the columns are missing, so the code is safe to deploy
+-- The app reads payout_model through a DEFENSIVE loader (src/lib/campaign-payout.ts)
+-- that falls back to 'cycle' if the column is missing, so the code is safe to deploy
 -- before this migration is applied — Roll keeps working either way.
 
 ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS payout_model TEXT NOT NULL DEFAULT 'cycle'
   CHECK (payout_model IN ('cycle', 'per_post'));
-ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS fee_per_post DECIMAL(10,2) NOT NULL DEFAULT 0;
 
 -- Roll stays on the cycle model (explicit, even though 'cycle' is the default).
 UPDATE campaigns SET payout_model = 'cycle' WHERE slug = 'roll';
 
--- UGC Club uses the per-post model. Set the flat per-post fee here (edit the amount
--- to the real rate — it can also be changed later in the dashboard).
-UPDATE campaigns SET payout_model = 'per_post', fee_per_post = 0 WHERE slug = 'ugc-club';
+-- UGC Club uses the per-post model. Each creator's per-post fee is set on the
+-- creator (the "Base Fee per Post" field), not here.
+UPDATE campaigns SET payout_model = 'per_post' WHERE slug = 'ugc-club';

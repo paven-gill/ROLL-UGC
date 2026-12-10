@@ -4,7 +4,7 @@ import { uploadTopTikTokThumbs } from "@/lib/thumbnail-storage";
 import { businessDate } from "@/lib/date";
 import { PER_VIDEO_VIEW_CAP, applyCycleViewCap } from "@/lib/constants";
 import { getCampaignViewCap } from "@/lib/campaign-caps";
-import { getCampaignPayout } from "@/lib/campaign-payout";
+import { getCampaignPayoutModel } from "@/lib/campaign-payout";
 
 // ─── Where self-calls (cron fan-out + catch-up) should point ─────────────────
 // MUST be the STABLE production domain, never the per-deployment VERCEL_URL —
@@ -223,8 +223,8 @@ export async function processCycle(
   // stamp or roll. Post/view tracking still runs in storeSnapshot(); this only skips
   // the cycle bookkeeping. Defaults to the cycle model if payout_model is unknown
   // (column not migrated yet), so Roll is unaffected.
-  const payout = await getCampaignPayout(db, creator.campaign_id);
-  if (payout.model === "per_post") {
+  const payoutModel = await getCampaignPayoutModel(db, creator.campaign_id);
+  if (payoutModel === "per_post") {
     console.log(`[cycle] ${creator.id}: skipped (per-post campaign)`);
     return { action: "skipped_per_post" };
   }

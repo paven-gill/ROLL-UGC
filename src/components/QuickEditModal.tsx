@@ -9,9 +9,11 @@ interface Props {
   creator: Creator;
   onClose: () => void;
   onSaved: () => void;
+  // UGC Club (per-post campaign): base_fee means "$ per post"; no view-rate / target.
+  perPost?: boolean;
 }
 
-export default function QuickEditModal({ creator, onClose, onSaved }: Props) {
+export default function QuickEditModal({ creator, onClose, onSaved, perPost = false }: Props) {
   const [form, setForm] = useState({
     name: creator.name,
     instagram_username: creator.instagram_username || "",
@@ -88,38 +90,56 @@ export default function QuickEditModal({ creator, onClose, onSaved }: Props) {
 
           <div className="space-y-3">
             <p className="text-[11px] text-gray-500 uppercase tracking-wider font-medium">Payment Terms</p>
-            <div className="grid grid-cols-2 gap-3">
+            {perPost ? (
               <Field
-                label="Base Fee ($/mo)"
+                label="Base Fee per Post ($)"
                 value={form.base_fee}
                 onChange={v => setForm(f => ({ ...f, base_fee: v }))}
                 type="number"
               />
-              <Field
-                label="Rate per 1K Views ($)"
-                value={form.rate_per_thousand_views}
-                onChange={v => setForm(f => ({ ...f, rate_per_thousand_views: v }))}
-                type="number"
-              />
-            </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <Field
+                  label="Base Fee ($/mo)"
+                  value={form.base_fee}
+                  onChange={v => setForm(f => ({ ...f, base_fee: v }))}
+                  type="number"
+                />
+                <Field
+                  label="Rate per 1K Views ($)"
+                  value={form.rate_per_thousand_views}
+                  onChange={v => setForm(f => ({ ...f, rate_per_thousand_views: v }))}
+                  type="number"
+                />
+              </div>
+            )}
           </div>
 
           <div className="space-y-3">
             <p className="text-[11px] text-gray-500 uppercase tracking-wider font-medium">Program</p>
-            <div className="grid grid-cols-2 gap-3">
-              <Field
-                label="Monthly Post Target"
-                value={form.monthly_target}
-                onChange={v => setForm(f => ({ ...f, monthly_target: v }))}
-                type="number"
-              />
+            {perPost ? (
               <Field
                 label="Date Joined"
                 value={form.joined_at}
                 onChange={v => setForm(f => ({ ...f, joined_at: v }))}
                 type="date"
               />
-            </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <Field
+                  label="Monthly Post Target"
+                  value={form.monthly_target}
+                  onChange={v => setForm(f => ({ ...f, monthly_target: v }))}
+                  type="number"
+                />
+                <Field
+                  label="Date Joined"
+                  value={form.joined_at}
+                  onChange={v => setForm(f => ({ ...f, joined_at: v }))}
+                  type="date"
+                />
+              </div>
+            )}
           </div>
 
           {error && (

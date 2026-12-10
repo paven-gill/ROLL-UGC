@@ -536,24 +536,26 @@ export default function CreatorPage({ params }: { params: { id: string } }) {
             {editSection === "payment" ? (
               <div className="space-y-3">
                 <Field
-                  label="Base Fee ($ / month)"
+                  label={creator.payout_model === "per_post" ? "Base Fee per Post ($)" : "Base Fee ($ / month)"}
                   value={paymentForm.base_fee}
                   onChange={v => setPaymentForm(f => ({ ...f, base_fee: v }))}
                   type="number"
                 />
-                <Field
-                  label="Rate per 1K Views ($)"
-                  value={paymentForm.rate_per_thousand_views}
-                  onChange={v => setPaymentForm(f => ({ ...f, rate_per_thousand_views: v }))}
-                  type="number"
-                />
+                {creator.payout_model !== "per_post" && (
+                  <Field
+                    label="Rate per 1K Views ($)"
+                    value={paymentForm.rate_per_thousand_views}
+                    onChange={v => setPaymentForm(f => ({ ...f, rate_per_thousand_views: v }))}
+                    type="number"
+                  />
+                )}
               </div>
             ) : creator.payout_model === "per_post" ? (
               <>
-                <InfoRow label="Payout model" value="Per post (flat fee)" />
-                <InfoRow label="Fee per post" value={`$${(creator.fee_per_post ?? 0).toFixed(2)} / post`} />
+                <InfoRow label="Payout model" value="Per post" />
+                <InfoRow label="Base fee per post" value={`$${creator.base_fee.toFixed(2)} / post`} />
                 <InfoRow label="Posts tracked" value={String(posts.length)} />
-                <InfoRow label="Earned so far" value={`$${((creator.fee_per_post ?? 0) * posts.length).toFixed(2)}`} />
+                <InfoRow label="Earned so far" value={`$${(creator.base_fee * posts.length).toFixed(2)}`} />
               </>
             ) : (
               <>

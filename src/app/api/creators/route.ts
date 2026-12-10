@@ -7,7 +7,7 @@ import {
   isAuthError,
 } from "@/lib/auth";
 import { loadCampaignViewCaps } from "@/lib/campaign-caps";
-import { loadCampaignPayouts } from "@/lib/campaign-payout";
+import { loadCampaignPayoutModels } from "@/lib/campaign-payout";
 
 export async function GET(req: Request) {
   try {
@@ -40,8 +40,8 @@ export async function GET(req: Request) {
   const viewCaps = await loadCampaignViewCaps(db);
 
   // Per-campaign payout model. For per-post campaigns (UGC Club) the payout isn't
-  // cycle/view based — it's a flat brand fee × the creator's tracked post count.
-  const payoutModels = await loadCampaignPayouts(db);
+  // cycle/view based — it's the creator's per-post fee (base_fee) × tracked posts.
+  const payoutModels = await loadCampaignPayoutModels(db);
 
   const metricsByCreator = new Map<string, typeof metrics>();
   for (const m of metrics ?? []) {
@@ -100,7 +100,7 @@ export async function GET(req: Request) {
     const cappedBaseline = cappedBaselineByCreator.get(c.id) ?? 0;
     const latestCappedTotal = latestCappedTotalByCreator.get(c.id) ?? 0;
     const postCount = postCountByCreator.get(c.id) ?? 0;
-    const payout = payoutModels.get(c.campaign_id) ?? { model: "cycle" as const, feePerPost: 0 };
+    const payoutModel = payoutModels.get(c.campaign_id) ?? "cycle";
     return {
       ...c,
       metrics: metricsByCreator.get(c.id) ?? [],
@@ -111,12 +111,11 @@ export async function GET(req: Request) {
       current_cycle_capped_views: Math.max(0, latestCappedTotal - cappedBaseline),
       monthly_view_cap: viewCaps.get(c.campaign_id) ?? null,
       tracked_post_count: postCount,
-      // Per-post model (UGC Club): flat brand fee × tracked posts. 'cycle' creators
-      // get payout_model:"cycle" and fee_per_post:0, so existing UI is unchanged.
-      payout_model: payout.model,
-      fee_per_post: payout.feePerPost,
-      per_post_earned: payout.model === "per_post"
-        ? parseFloat((postCount * payout.feePerPost).toFixed(2))
+      // Per-post model (UGC Club): per-creator fee (base_fee, as "$ per post") × tracked
+      // posts. 'cycle' creators get payout_model:"cycle" so existing UI is unchanged.
+      payout_model: payoutModel,
+      per_post_earned: payoutModel === "per_post"
+        ? parseFloat((postCount * (c.base_fee ?? 0)).toFixed(2))
         : 0,
     };
   });

@@ -34,7 +34,6 @@ interface CreatorRow extends Creator {
   monthly_view_cap: number | null;
   tracked_post_count: number;
   payout_model?: "cycle" | "per_post";
-  fee_per_post?: number;
   per_post_earned?: number;
 }
 
@@ -1254,7 +1253,7 @@ function CreatorsTab({
                     {/* Deal */}
                     <td className="px-4 py-4">
                       {creator.payout_model === "per_post" ? (
-                        <div className="text-gray-300 text-xs font-medium">${creator.fee_per_post}/post</div>
+                        <div className="text-gray-300 text-xs font-medium">${creator.base_fee}/post</div>
                       ) : (
                         <>
                           <div className="text-gray-300 text-xs font-medium">${creator.base_fee}/mo</div>
@@ -1334,6 +1333,7 @@ function CreatorsTab({
           creator={editingCreator}
           onClose={() => setEditingCreator(null)}
           onSaved={() => { setEditingCreator(null); onRefresh(); }}
+          perPost={editingCreator.payout_model === "per_post"}
         />
       )}
     </div>
@@ -1882,7 +1882,11 @@ function DashboardInner() {
       </div>
 
       {showAdd && (
-        <AddCreatorModal onClose={() => setShowAdd(false)} onCreated={fetchCreators} />
+        <AddCreatorModal
+          onClose={() => setShowAdd(false)}
+          onCreated={fetchCreators}
+          perPost={campaigns.find((c) => c.id === activeCampaignId)?.payout_model === "per_post"}
+        />
       )}
     </div>
   );

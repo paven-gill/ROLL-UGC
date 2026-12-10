@@ -15,6 +15,7 @@ export interface Campaign {
   id: string;
   name: string;
   slug: string | null;
+  payout_model?: "cycle" | "per_post";
 }
 
 interface Me {

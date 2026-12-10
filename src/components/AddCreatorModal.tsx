@@ -7,9 +7,12 @@ import { X } from "lucide-react";
 interface Props {
   onClose: () => void;
   onCreated: () => void;
+  // UGC Club (per-post campaign): base_fee means "$ per post", and the view-rate /
+  // monthly-target fields don't apply.
+  perPost?: boolean;
 }
 
-export default function AddCreatorModal({ onClose, onCreated }: Props) {
+export default function AddCreatorModal({ onClose, onCreated, perPost = false }: Props) {
   const today = new Date().toISOString().split("T")[0];
 
   const [form, setForm] = useState({
@@ -93,42 +96,61 @@ export default function AddCreatorModal({ onClose, onCreated }: Props) {
           {/* Payment */}
           <div className="space-y-3">
             <p className="text-[11px] text-gray-500 uppercase tracking-wider font-medium">Payment Terms</p>
-            <div className="grid grid-cols-2 gap-3">
+            {perPost ? (
               <Field
-                label="Base Fee ($/month)"
+                label="Base Fee per Post ($)"
                 value={form.base_fee}
                 onChange={(v) => setForm({ ...form, base_fee: v })}
                 placeholder="0"
                 type="number"
               />
-              <Field
-                label="Rate per 1K Views ($)"
-                value={form.rate_per_thousand_views}
-                onChange={(v) => setForm({ ...form, rate_per_thousand_views: v })}
-                placeholder="2"
-                type="number"
-              />
-            </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <Field
+                  label="Base Fee ($/month)"
+                  value={form.base_fee}
+                  onChange={(v) => setForm({ ...form, base_fee: v })}
+                  placeholder="0"
+                  type="number"
+                />
+                <Field
+                  label="Rate per 1K Views ($)"
+                  value={form.rate_per_thousand_views}
+                  onChange={(v) => setForm({ ...form, rate_per_thousand_views: v })}
+                  placeholder="2"
+                  type="number"
+                />
+              </div>
+            )}
           </div>
 
           {/* Program */}
           <div className="space-y-3">
             <p className="text-[11px] text-gray-500 uppercase tracking-wider font-medium">Program</p>
-            <div className="grid grid-cols-2 gap-3">
-              <Field
-                label="Monthly Post Target"
-                value={form.monthly_target}
-                onChange={(v) => setForm({ ...form, monthly_target: v })}
-                placeholder="30"
-                type="number"
-              />
+            {perPost ? (
               <Field
                 label="Date Joined"
                 value={form.joined_at}
                 onChange={(v) => setForm({ ...form, joined_at: v })}
                 type="date"
               />
-            </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <Field
+                  label="Monthly Post Target"
+                  value={form.monthly_target}
+                  onChange={(v) => setForm({ ...form, monthly_target: v })}
+                  placeholder="30"
+                  type="number"
+                />
+                <Field
+                  label="Date Joined"
+                  value={form.joined_at}
+                  onChange={(v) => setForm({ ...form, joined_at: v })}
+                  type="date"
+                />
+              </div>
+            )}
           </div>
 
           {error && <p className="text-red-400 text-sm">{error}</p>}
