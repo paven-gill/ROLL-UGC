@@ -779,6 +779,12 @@ function HomeTab({ creators, onNavigate }: { creators: CreatorRow[]; onNavigate:
   const filteredSummaries = selectedCreatorId ? summaries.filter(s => s.id === selectedCreatorId) : summaries;
   const filteredCreators  = selectedCreatorId ? creators.filter(c => c.id === selectedCreatorId) : creators;
 
+  // Per-post campaigns (UGC Club): headline stats aren't windowed view-growth / CPM.
+  // Total Views = actual cumulative views on all tracked posts, Total Payouts =
+  // Σ(posts × base fee + views/1000 × rate). Computed from the creators feed, since
+  // the range summaries measure 30-day growth and badly undercount the real totals.
+  const isPerPost = filteredCreators.length > 0 && filteredCreators.every(c => c.payout_model === "per_post");
+
   const totalViews  = filteredSummaries.reduce((s, x) => s + x.total_views, 0);
   const igTotal     = filteredSummaries.reduce((s, x) => s + x.ig_views, 0);
   const ttTotal     = filteredSummaries.reduce((s, x) => s + x.tt_views, 0);
@@ -788,11 +794,20 @@ function HomeTab({ creators, onNavigate }: { creators: CreatorRow[]; onNavigate:
   const baseTotal   = filteredSummaries.reduce((s, x) => s + (x.base_total ?? 0), 0);
   // Base retainers aren't tied to a platform, so they only fold into the combined
   // ("all platforms") total — not into an IG-only or TikTok-only view.
-  const baseApplies = includeBase && platformFilter === "all";
-  const displayViews  = platformFilter === "instagram" ? igTotal  : platformFilter === "tiktok" ? ttTotal  : totalViews;
-  const displayPayout = (platformFilter === "instagram" ? igPayout : platformFilter === "tiktok" ? ttPayout : totalPayout)
-    + (baseApplies ? baseTotal : 0);
-  const cpm = displayViews > 0 ? (displayPayout / displayViews) * 1000 : 0;
+  const baseApplies = includeBase && platformFilter === "all" && !isPerPost;
+
+  const perPostViews  = filteredCreators.reduce((s, c) => s + (c.current_cycle_views ?? 0), 0);
+  const perPostPayout = filteredCreators.reduce((s, c) => s + (c.per_post_earned ?? 0), 0);
+  const perPostBonus  = filteredCreators.reduce((s, c) => s + ((c.current_cycle_views ?? 0) / 1000) * (c.rate_per_thousand_views ?? 0), 0);
+
+  const displayViews  = isPerPost ? perPostViews
+    : platformFilter === "instagram" ? igTotal  : platformFilter === "tiktok" ? ttTotal  : totalViews;
+  const displayPayout = isPerPost ? perPostPayout
+    : (platformFilter === "instagram" ? igPayout : platformFilter === "tiktok" ? ttPayout : totalPayout)
+      + (baseApplies ? baseTotal : 0);
+  const cpm = isPerPost
+    ? (perPostViews > 0 ? (perPostBonus / perPostViews) * 1000 : 0)
+    : (displayViews > 0 ? (displayPayout / displayViews) * 1000 : 0);
 
   function filterPostsByRange(posts: PostRow[]): PostRow[] {
     const now = new Date();
@@ -824,7 +839,9 @@ function HomeTab({ creators, onNavigate }: { creators: CreatorRow[]; onNavigate:
   const displayCreatorPosts = filterPostsByRangeAndPlatform(creatorPosts).slice(0, 8);
 
   // Total Posts: counted from post_snapshots filtered by taken_at — accurate regardless of sync frequency
-  const totalPosts = selectedCreatorId
+  const totalPosts = isPerPost
+    ? filteredCreators.reduce((sum, c) => sum + (c.tracked_post_count ?? 0), 0)
+    : selectedCreatorId
     ? filterPostsByRangeAndPlatform(creatorPosts).length
     : filteredCreators.reduce((sum, c) => sum + filterPostsByRangeAndPlatform(allCreatorPosts.get(c.id) ?? []).length, 0);
 
@@ -909,8 +926,8 @@ function HomeTab({ creators, onNavigate }: { creators: CreatorRow[]; onNavigate:
 
       {/* 4 stat cards */}
       <div className={`grid grid-cols-2 md:grid-cols-4 gap-3 transition-opacity ${statsLoading ? "opacity-50" : ""}`}>
-        <Stat label={platformFilter === "instagram" ? "Instagram Views" : platformFilter === "tiktok" ? "TikTok Views" : "Total Views"} value={fmt(displayViews)} Icon={Eye} sub={rangeApprox ? "approx · sync daily for accuracy" : platformFilter !== "all" ? periodLabel : (ttTotal > 0 ? `IG ${fmt(igTotal)} · TT ${fmt(ttTotal)}` : periodLabel)} />
-        <Stat label={platformFilter === "instagram" ? "Instagram Payouts" : platformFilter === "tiktok" ? "TikTok Payouts" : "Total Payouts"} value={fmtMoney(displayPayout)} Icon={DollarSign} accent sub={baseApplies ? `Base ${fmtMoney(baseTotal)} · CPM ${fmtMoney(totalPayout)}` : undefined} />
+        <Stat label={platformFilter === "instagram" ? "Instagram Views" : platformFilter === "tiktok" ? "TikTok Views" : "Total Views"} value={fmt(displayViews)} Icon={Eye} sub={isPerPost ? "across all tracked posts" : rangeApprox ? "approx · sync daily for accuracy" : platformFilter !== "all" ? periodLabel : (ttTotal > 0 ? `IG ${fmt(igTotal)} · TT ${fmt(ttTotal)}` : periodLabel)} />
+        <Stat label={isPerPost ? "Total Payouts" : platformFilter === "instagram" ? "Instagram Payouts" : platformFilter === "tiktok" ? "TikTok Payouts" : "Total Payouts"} value={fmtMoney(displayPayout)} Icon={DollarSign} accent sub={isPerPost ? `Post fees ${fmtMoney(displayPayout - perPostBonus)} · views ${fmtMoney(perPostBonus)}` : baseApplies ? `Base ${fmtMoney(baseTotal)} · CPM ${fmtMoney(totalPayout)}` : undefined} />
         <Stat label="CPM"          value={`$${cpm.toFixed(2)}`}  Icon={TrendingUp} sub={baseApplies ? "Effective · incl. base" : "Cost per 1K views"} />
         <Stat label="Total Posts"  value={String(totalPosts)}    Icon={FileVideo} />
       </div>
