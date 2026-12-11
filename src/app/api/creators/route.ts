@@ -111,11 +111,15 @@ export async function GET(req: Request) {
       current_cycle_capped_views: Math.max(0, latestCappedTotal - cappedBaseline),
       monthly_view_cap: viewCaps.get(c.campaign_id) ?? null,
       tracked_post_count: postCount,
-      // Per-post model (UGC Club): per-creator fee (base_fee, as "$ per post") × tracked
-      // posts. 'cycle' creators get payout_model:"cycle" so existing UI is unchanged.
+      // Per-post model (UGC Club): base fee per post × tracked posts, PLUS a view
+      // bonus (CPM) = total views / 1000 × rate_per_thousand_views. 'cycle' creators
+      // get payout_model:"cycle" so existing UI is unchanged.
       payout_model: payoutModel,
       per_post_earned: payoutModel === "per_post"
-        ? parseFloat((postCount * (c.base_fee ?? 0)).toFixed(2))
+        ? parseFloat((
+            postCount * (c.base_fee ?? 0) +
+            (latestTotal / 1000) * (c.rate_per_thousand_views ?? 0)
+          ).toFixed(2))
         : 0,
     };
   });

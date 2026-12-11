@@ -1253,7 +1253,10 @@ function CreatorsTab({
                     {/* Deal */}
                     <td className="px-4 py-4">
                       {creator.payout_model === "per_post" ? (
-                        <div className="text-gray-300 text-xs font-medium">${creator.base_fee}/post</div>
+                        <>
+                          <div className="text-gray-300 text-xs font-medium">${creator.base_fee}/post</div>
+                          <div className="text-gray-600 text-xs mt-0.5">${creator.rate_per_thousand_views}/1K</div>
+                        </>
                       ) : (
                         <>
                           <div className="text-gray-300 text-xs font-medium">${creator.base_fee}/mo</div>

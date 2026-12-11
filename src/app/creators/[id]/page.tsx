@@ -541,21 +541,22 @@ export default function CreatorPage({ params }: { params: { id: string } }) {
                   onChange={v => setPaymentForm(f => ({ ...f, base_fee: v }))}
                   type="number"
                 />
-                {creator.payout_model !== "per_post" && (
-                  <Field
-                    label="Rate per 1K Views ($)"
-                    value={paymentForm.rate_per_thousand_views}
-                    onChange={v => setPaymentForm(f => ({ ...f, rate_per_thousand_views: v }))}
-                    type="number"
-                  />
-                )}
+                <Field
+                  label="Rate per 1K Views ($)"
+                  value={paymentForm.rate_per_thousand_views}
+                  onChange={v => setPaymentForm(f => ({ ...f, rate_per_thousand_views: v }))}
+                  type="number"
+                />
               </div>
             ) : creator.payout_model === "per_post" ? (
               <>
-                <InfoRow label="Payout model" value="Per post" />
                 <InfoRow label="Base fee per post" value={`$${creator.base_fee.toFixed(2)} / post`} />
+                <InfoRow label="View rate (CPM)" value={`$${creator.rate_per_thousand_views} / 1K views`} />
                 <InfoRow label="Posts tracked" value={String(posts.length)} />
-                <InfoRow label="Earned so far" value={`$${(creator.base_fee * posts.length).toFixed(2)}`} />
+                <InfoRow label="Views tracked" value={fmt(allViews)} />
+                <InfoRow label="Post fees" value={`$${(creator.base_fee * posts.length).toFixed(2)}`} />
+                <InfoRow label="View bonus" value={`$${((allViews / 1000) * creator.rate_per_thousand_views).toFixed(2)}`} />
+                <InfoRow label="Total earned" value={`$${(creator.base_fee * posts.length + (allViews / 1000) * creator.rate_per_thousand_views).toFixed(2)}`} />
               </>
             ) : (
               <>

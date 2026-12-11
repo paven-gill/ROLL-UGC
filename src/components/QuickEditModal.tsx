@@ -91,12 +91,20 @@ export default function QuickEditModal({ creator, onClose, onSaved, perPost = fa
           <div className="space-y-3">
             <p className="text-[11px] text-gray-500 uppercase tracking-wider font-medium">Payment Terms</p>
             {perPost ? (
-              <Field
-                label="Base Fee per Post ($)"
-                value={form.base_fee}
-                onChange={v => setForm(f => ({ ...f, base_fee: v }))}
-                type="number"
-              />
+              <div className="grid grid-cols-2 gap-3">
+                <Field
+                  label="Base Fee per Post ($)"
+                  value={form.base_fee}
+                  onChange={v => setForm(f => ({ ...f, base_fee: v }))}
+                  type="number"
+                />
+                <Field
+                  label="Rate per 1K Views ($)"
+                  value={form.rate_per_thousand_views}
+                  onChange={v => setForm(f => ({ ...f, rate_per_thousand_views: v }))}
+                  type="number"
+                />
+              </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 <Field

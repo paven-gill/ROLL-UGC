@@ -20,7 +20,7 @@ export default function AddCreatorModal({ onClose, onCreated, perPost = false }:
     instagram_username: "",
     tiktok_username: "",
     base_fee: "",
-    rate_per_thousand_views: "2",
+    rate_per_thousand_views: perPost ? "1" : "2",
     monthly_target: "30",
     joined_at: today,
   });
@@ -97,13 +97,22 @@ export default function AddCreatorModal({ onClose, onCreated, perPost = false }:
           <div className="space-y-3">
             <p className="text-[11px] text-gray-500 uppercase tracking-wider font-medium">Payment Terms</p>
             {perPost ? (
-              <Field
-                label="Base Fee per Post ($)"
-                value={form.base_fee}
-                onChange={(v) => setForm({ ...form, base_fee: v })}
-                placeholder="0"
-                type="number"
-              />
+              <div className="grid grid-cols-2 gap-3">
+                <Field
+                  label="Base Fee per Post ($)"
+                  value={form.base_fee}
+                  onChange={(v) => setForm({ ...form, base_fee: v })}
+                  placeholder="0"
+                  type="number"
+                />
+                <Field
+                  label="Rate per 1K Views ($)"
+                  value={form.rate_per_thousand_views}
+                  onChange={(v) => setForm({ ...form, rate_per_thousand_views: v })}
+                  placeholder="1"
+                  type="number"
+                />
+              </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 <Field
